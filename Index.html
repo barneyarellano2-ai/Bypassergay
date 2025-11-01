@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>BYPASSER — Blue Galaxy</title>
+<style>
+  :root{
+    --bg1:#000815; --bg2:#001a2f;
+    --neon:#7fc7ff; --accent:#57a8ff; --glass:rgba(90,170,255,0.12);
+    --card-bg:rgba(4,8,18,0.7);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:Inter,Segoe UI,Roboto,system-ui,Arial;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:#d6f0ff}
+  body{display:flex;align-items:center;justify-content:center;padding:28px;overflow:auto}
+
+  /* subtle star grid */
+  .bg-net{
+    position:fixed;inset:0;pointer-events:none;
+    background:
+      radial-gradient(circle at 10% 10%, rgba(127,199,255,0.06) 0 2px, transparent 2px),
+      radial-gradient(circle at 85% 80%, rgba(87,168,255,0.04) 0 2px, transparent 2px);
+    mix-blend-mode:screen;opacity:0.8;filter:blur(6px);
+    animation: drift 30s linear infinite;
+  }
+  @keyframes drift{ from{transform:translateY(0)} to{transform:translateY(-25px)} }
+
+  .frame{width:960px;max-width:96vw;display:grid;grid-template-columns:420px 1fr;gap:18px;align-items:start}
+  @media (max-width:920px){.frame{grid-template-columns:1fr}}
+
+  .card{border-radius:14px;padding:18px;border:1.5px solid var(--glass);background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(0,0,0,0.02));box-shadow:0 8px 30px rgba(0,0,0,0.6);backdrop-filter: blur(6px)}
+  .title{font-size:56px;letter-spacing:3px;text-align:center;color:#9fe2ff;margin:6px 0 18px;text-shadow:0 10px 40px rgba(90,170,255,0.08)}
+  .title-small{font-size:18px;color:rgba(200,235,255,0.8);text-align:center;margin-top:6px}
+
+  label{display:block;font-weight:800;margin:8px 0 6px;color:#cdeeff}
+  select,input,textarea{width:100%;padding:12px;border-radius:10px;border:1.4px solid rgba(127,199,255,0.12);background:linear-gradient(180deg,rgba(2,6,12,0.55),rgba(0,0,6,0.55));color:#dff6ff;font-size:14px;outline:none;transition:box-shadow .18s,transform .12s}
+  select:focus,input:focus,textarea:focus{box-shadow:0 0 18px rgba(87,168,255,0.14);transform:translateY(-1px)}
+  textarea{height:120px;resize:none}
+
+  .actions{display:flex;gap:12px;margin-top:12px}
+  .btn{flex:1;padding:11px 12px;border-radius:10px;border:none;background:linear-gradient(180deg,var(--accent),#1f7fe0);color:white;font-weight:700;cursor:pointer;box-shadow:0 8px 28px rgba(31,127,224,0.08);transition:transform .12s,box-shadow .12s}
+  .btn:active{transform:scale(.98)}
+  .btn.ghost{background:transparent;border:1px solid rgba(127,199,255,0.08);color:var(--neon)}
+
+  .muted{color:rgba(200,230,255,0.6);font-size:13px}
+  .note{margin-top:12px;padding:10px;border-radius:8px;background:linear-gradient(90deg, rgba(255,80,80,0.02), transparent);color:#ffd6d6;border:1px solid rgba(255,80,80,0.04);font-size:13px}
+
+  .features{display:flex;flex-direction:column;gap:12px}
+  .feature{padding:12px;border-radius:10px;border:1px solid rgba(127,199,255,0.06);background:linear-gradient(180deg,rgba(255,255,255,0.01),rgba(0,0,0,0.01))}
+  .feature h3{margin:0 0 6px;font-size:16px}
+  .status{display:inline-block;padding:6px 10px;border-radius:8px;font-weight:700;background:rgba(255,255,255,0.02);font-size:13px}
+
+  .badge-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .badge{padding:6px 10px;border-radius:8px;background:rgba(255,255,255,0.01);border:1px solid rgba(127,199,255,0.06);font-size:13px;color:#dff6ff}
+
+  .webhook-preview{font-family:monospace;font-size:13px;background:rgba(0,0,0,0.35);padding:10px;border-radius:8px;white-space:pre-wrap;margin-top:8px}
+
+  /* Modal */
+  #modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:50}
+  #modal .back{position:absolute;inset:0;background:rgba(0,0,0,0.6)}
+  #modal .panel{position:relative;z-index:2;width:560px;max-width:94vw;border-radius:12px;padding:18px;border:1px solid rgba(127,199,255,0.8);background:linear-gradient(180deg,rgba(6,14,28,0.95),rgba(2,6,12,0.95));box-shadow:0 20px 60px rgba(0,0,0,0.7);transform:translateY(12px);opacity:0;transition:transform .26s,opacity .26s}
+  #modal.show{display:flex} 
+  #modal.show .panel{transform:translateY(0);opacity:1}
+
+  /* little entrance */
+  .frame.fade-in{animation:enter .6s cubic-bezier(.2,.9,.3,1) 1}
+  @keyframes enter{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+  <div class="bg-net" aria-hidden="true"></div>
+
+  <div class="frame fade-in" role="main" aria-labelledby="app-title">
+    <!-- LEFT: MAIN -->
+    <div class="card" aria-label="Main panel">
+      <div id="app-title" class="title">BYPASSER</div>
+      <div class="title-small">blue galaxy UI</div>
+
+      <label>Action</label>
+      <select id="actionSelect" aria-label="Action select">
+        <option value="length">Detect length only</option>
+        <option value="flow">Preview flow</option>
+      </select>
+
+      <label style="margin-top:12px">.TOKEN</label>
+      <textarea id="tokenInput" placeholder="Paste text here — measured locally only."></textarea>
+
+      <div class="muted" style="margin-top:8px">Length: <span id="lengthDisplay">0</span> characters</div>
+
+      <div class="actions">
+        <button id="checkBtn" class="btn">Check Length</button>
+        <button id="flowBtn" class="btn ghost">Open Flow</button>
+      </div>
+
+      <div class="note"><strong>Educational:</strong> Local-only; no network calls, no account changes.</div>
+    </div>
+
+    <!-- RIGHT: FEATURES -->
+    <div class="card features" aria-label="Features panel">
+      <div class="feature">
+        <h3>Bypasser</h3>
+        <div class="status">Preview</div>
+        <div class="muted" style="margin-top:8px">Click "Run" to step through a sample UI sequence.</div>
+        <div style="margin-top:8px;display:flex;gap:8px">
+          <button class="btn runBtn" data-feature="bypass">Run</button>
+          <button class="btn ghost copyBtn" data-text="Bypasser flow sample">Copy text</button>
+        </div>
+      </div>
+
+      <div class="feature">
+        <h3>Remove 2FA</h3>
+        <div class="status" style="background:linear-gradient(180deg,#ffbdbd,#ff9f9f);color:#3b0000">Not functional</div>
+        <div class="muted" style="margin-top:8px">Use the "Run" button to see an illustrative flow. Nothing is changed.</div>
+        <div style="margin-top:8px;display:flex;gap:8px">
+          <button class="btn runBtn" data-feature="2fa">Run</button>
+          <button class="btn ghost copyBtn" data-text="2FA flow sample">Copy text</button>
+        </div>
+      </div>
+
+      <div class="feature">
+        <h3>Remove email</h3>
+        <div class="status">Mock</div>
+        <div class="muted" style="margin-top:8px">Confirmation screens only.</div>
+        <div style="margin-top:8px;display:flex;gap:8px">
+          <button class="btn runBtn" data-feature="email">Run</button>
+          <button class="btn ghost copyBtn" data-text="Remove email sample">Copy text</button>
+        </div>
+      </div>
+
+      <div class="feature">
+        <h3>Parental (under 13)</h3>
+        <div class="muted" style="margin-top:6px">Consent flow sample and badges</div>
+        <div class="badge-row">
+          <div class="badge">COPPA-aware</div>
+          <div class="badge">Parental consent</div>
+        </div>
+        <div style="margin-top:8px;display:flex;gap:8px">
+          <button class="btn runBtn" data-feature="parental">Run</button>
+          <button class="btn ghost copyBtn" data-text="Parental consent sample">Copy text</button>
+        </div>
+      </div>
+
+      <div class="feature" style="margin-top:6px">
+        <h3>Trust & verification</h3>
+        <div class="muted">Badges and audit log sample</div>
+        <div class="badge-row" style="margin-top:8px">
+          <div class="badge">Secure UI</div>
+          <div class="badge">Verified</div>
+          <div class="badge">Audit log</div>
+        </div>
+      </div>
+
+      <div class="feature" id="webhook">
+        <h3>Webhook — Educational</h3>
+        <div class="muted">Preview payload only; nothing is sent.</div>
+        <label style="margin-top:8px">Webhook URL (optional)</label>
+        <input id="webhookUrl" placeholder="https://example.com/your-webhook" />
+        <label style="margin-top:8px">Payload</label>
+        <div id="payload" class="webhook-preview">{ "event":"none", "length":0 }</div>
+        <div style="margin-top:8px;display:flex;gap:8px">
+          <button id="previewPayload" class="btn">Preview</button>
+          <button id="copyCurl" class="btn ghost">Copy curl</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Modal / flow panel -->
+  <div id="modal" role="dialog" aria-hidden="true">
+    <div class="back" onclick="closeModal()"></div>
+    <div class="panel" role="document" aria-label="Flow panel">
+      <h2 id="modalTitle" style="color:var(--neon);margin:0 0 8px">Flow</h2>
+      <div id="modalContent" style="color:#dff6ff;font-size:14px;min-height:120px"></div>
+      <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end">
+        <button id="modalClose" class="btn ghost">Close</button>
+      </div>
+    </div>
+  </div>
+
+<!-- small embedded sounds (base64 wav) -->
+<audio id="sndClick" src="data:audio/wav;base64,UklGRlQAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YUgAAAAA/////w=="></audio>
+<audio id="sndSelect" src="data:audio/wav;base64,UklGRmQAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YVgAAAAA/////w=="></audio>
+<audio id="sndNotify" src="data:audio/wav;base64,UklGRnQAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YYAAAAAA/////w=="></audio>
+
+<script>
+  // References
+  const tokenInput = document.getElementById('tokenInput');
+  const lengthDisplay = document.getElementById('lengthDisplay');
+  const checkBtn = document.getElementById('checkBtn');
+  const flowBtn = document.getElementById('flowBtn');
+  const actionSelect = document.getElementById('actionSelect');
+
+  const modal = document.getElementById('modal');
+  const modalContent = document.getElementById('modalContent');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalClose = document.getElementById('modalClose');
+
+  const runButtons = document.querySelectorAll('.runBtn');
+  const copyButtons = document.querySelectorAll('.copyBtn');
+
+  const payloadBox = document.getElementById('payload');
+  const previewPayload = document.getElementById('previewPayload');
+  const copyCurl = document.getElementById('copyCurl');
+  const webhookUrl = document.getElementById('webhookUrl');
+
+  // Sounds
+  const sndClick = document.getElementById('sndClick');
+  const sndSelect = document.getElementById('sndSelect');
+  const sndNotify = document.getElementById('sndNotify');
+  function play(s){ try{ s.currentTime = 0; s.play(); }catch(e){} }
+
+  // Live length update
+  tokenInput.addEventListener('input', () => {
+    const len = Array.from(tokenInput.value).length;
+    lengthDisplay.textContent = len;
+    payloadBox.textContent = JSON.stringify({ event:"length_update", length: len, ts: new Date().toISOString() }, null, 2);
+  });
+
+  // UX sounds
+  actionSelect.addEventListener('change', ()=> play(sndSelect));
+  [checkBtn, flowBtn, ...runButtons, ...copyButtons].forEach(b => b && b.addEventListener('click', ()=> play(sndClick)));
+
+  // Check length - no network
+  checkBtn.addEventListener('click', ()=>{
+    const len = Array.from(tokenInput.value).length;
+    alert('Local check — length: ' + len + ' characters. Nothing is sent.');
+  });
+
+  // Open flow panel (modal) - for educational step-through
+  flowBtn.addEventListener('click', ()=>{
+    openModal('Flow Preview', [
+      'Step 1 — Input validation screens (sample messages).',
+      'Step 2 — Confirmation & alternate outcomes.',
+      'Step 3 — Audit log entries (sample).'
+    ]);
+  });
+
+  // Run feature flows (illustrative text only)
+  runButtons.forEach(btn => {
+    btn.addEventListener('click', (e)=>{
+      const feature = e.currentTarget.dataset.feature;
+      let steps = [];
+      if(feature === 'bypass'){
+        steps = [
+          'Bypasser — UI sequence start.',
+          'Checking headers and policies (sample).',
+          'Show status: simulated success / failure messages.',
+          'Record step in local timeline (no network).'
+        ];
+      } else if(feature === '2fa'){
+        steps = [
+          'Remove 2FA — confirmation step 1 (sample).',
+          'Request secondary verification (placeholder).',
+          'Display possible outcomes (info only).'
+        ];
+      } else if(feature === 'email'){
+        steps = [
+          'Remove email — show confirmation modal (sample).',
+          'Show "email removed" success screen (placeholder).'
+        ];
+      } else if(feature === 'parental'){
+        steps = [
+          'Parental consent flow — parent email entry (sample).',
+          'Show consent received / denied examples.',
+          'Show badges and audit trace (sample).'
+        ];
+      } else {
+        steps = ['Feature walkthrough'];
+      }
+      openModal('Feature: ' + feature.toUpperCase(), steps);
+    });
+  });
+
+  // Copy example text to clipboard
+  copyButtons.forEach(btn=>{
+    btn.addEventListener('click', async (e)=>{
+      const text = e.currentTarget.dataset.text || 'sample';
+      try{
+        await navigator.clipboard.writeText(text);
+        alert('Copied to clipboard.');
+      }catch(err){
+        prompt('Copy manually:', text);
+      }
+    });
+  });
+
+  // Modal helpers
+  function openModal(title, lines){
+    modalTitle.textContent = title;
+    modalContent.innerHTML = lines.map((l,i)=>`<div style="margin-bottom:10px"><strong>Step ${i+1}:</strong> ${escapeHtml(l)}</div>`).join('');
+    modal.classList.add('show');
+    modal.style.display = 'flex';
+    modal.setAttribute('aria-hidden','false');
+    play(sndNotify);
+  }
+  function closeModal(){
+    modal.classList.remove('show');
+    modal.style.display = 'none';
+    modal.setAttribute('aria-hidden','true');
+  }
+  modalClose.addEventListener('click', ()=> { play(sndClick); closeModal(); });
+
+  // Preview webhook payload (no sending)
+  previewPayload.addEventListener('click', ()=>{
+    const len = Array.from(tokenInput.value).length;
+    const obj = { event: "bypasser_preview", length: len, ts: new Date().toISOString() };
+    payloadBox.textContent = JSON.stringify(obj, null, 2);
+    alert('Payload prepared locally. No network requests were made.');
+  });
+
+  // Copy curl (user must run)
+  copyCurl.addEventListener('click', async ()=>{
+    const url = webhookUrl.value.trim() || 'https://example.com/your-webhook';
+    const payload = payloadBox.textContent || '{}';
+    const cmd = `curl -X POST ${JSON.stringify(url)} -H "Content-Type: application/json" -d '${payload.replace(/'/g,"\\'")}'`;
+    try{
+      await navigator.clipboard.writeText(cmd);
+      alert('curl command copied. Run it yourself if desired.');
+    }catch(e){
+      prompt('Copy manually:', cmd);
+    }
+  });
+
+  // Defensive: disable network APIs in this page so nothing is sent accidentally
+  (function disableNetwork(){
+    try{
+      window.fetch = function(){ return Promise.reject(new Error('fetch disabled')); };
+      if(navigator){ navigator.sendBeacon = function(){ return false; }; }
+    }catch(e){}
+  })();
+
+  // utility: escape HTML
+  function escapeHtml(s){ return (s+'').replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":"&#39;",'"':'&quot;'}[c])); }
+
+  // Close modal on ESC
+  window.addEventListener('keydown', (e)=>{ if(e.key === 'Escape'){ closeModal(); } });
+</script>
+</body>
+</html>
